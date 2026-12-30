@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <base href="/">
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Guia de Serviços: encontre eletricistas, encanadores, diaristas, pintores, técnicos de TI e outros profissionais verificados perto de você. Converse direto pelo chat ou WhatsApp, sem taxa para o cliente.">
+  <meta name="keywords" content="guia de serviços, profissionais perto de mim, eletricista, encanador, diarista, pintor, técnico de TI, orçamento, prestador de serviços">
+  <meta name="author" content="Guia de Serviços">
+  <meta name="theme-color" content="#1D4ED8">
+  <meta name="color-scheme" content="light">
+  <meta name="format-detection" content="telephone=no">
+
+  <!-- Open Graph / redes sociais -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Guia de Serviços">
+  <meta property="og:title" content="Guia de Serviços — Profissionais perto de você">
+  <meta property="og:description" content="Resolva em casa. Confie no Guia de Serviços. Compare perfis, converse pelo chat ou WhatsApp e combine direto com o profissional.">
+  <meta property="og:image" content="icons/Icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Guia de Serviços — Profissionais perto de você">
+  <meta name="twitter:description" content="Encontre profissionais verificados perto de você e fale direto pelo WhatsApp ou pelo chat.">
+  <meta name="twitter:image" content="icons/Icon-512.png">
+
+  <!-- PWA / iOS -->
+  <meta name="application-name" content="Guia de Serviços">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Guia Serviços">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/Icon-192.png">
+  <link rel="manifest" href="manifest.json">
+
+  <title>Guia de Serviços — Profissionais perto de você</title>
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: #F5F9FF;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      background: linear-gradient(180deg, #EAF3FF 0%, #F7FAFF 55%, #FFFFFF 100%);
+      color: #0F172A;
+      transition: opacity .25s ease;
+    }
+    #splash img { width: 88px; height: 88px; border-radius: 22px; box-shadow: 0 12px 32px rgba(29, 78, 216, .22); }
+    #splash .brand { font-size: 19px; font-weight: 800; letter-spacing: -0.3px; }
+    #splash .brand span { color: #1D4ED8; }
+    #splash .spinner {
+      width: 26px; height: 26px; border-radius: 50%;
+      border: 3px solid #BFDBFE; border-top-color: #1D4ED8;
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .static-fallback {
+      max-width: 640px; margin: 48px auto; padding: 0 20px; color: #0F172A;
+      font-size: 16px; line-height: 1.6;
+    }
+  </style>
+
+  <!--
+    Captura do convite de instalação do PWA (beforeinstallprompt) e checagem
+    de modo standalone. Precisa rodar ANTES do Flutter carregar para não
+    perder o evento. O app consulta window.guiaApp via dart:js_interop
+    (lib/core/platform/install_service_web.dart).
+  -->
+  <script>
+    window.guiaApp = (function () {
+      var deferredPrompt = null;
+
+      window.addEventListener('beforeinstallprompt', function (event) {
+        // Evita o mini-infobar automático do Chrome; o convite é disparado
+        // pelo botão "Instalar app" do cabeçalho.
+        event.preventDefault();
+        deferredPrompt = event;
+      });
+
+      window.addEventListener('appinstalled', function () {
+        deferredPrompt = null;
+      });
+
+      function isStandalone() {
+        try {
+          if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+          if (window.matchMedia && window.matchMedia('(display-mode: minimal-ui)').matches) return true;
+          if (window.matchMedia && window.matchMedia('(display-mode: window-controls-overlay)').matches) return true;
+          if (window.navigator.standalone === true) return true; // iOS Safari
+          if (document.referrer && document.referrer.indexOf('android-app://') === 0) return true;
+        } catch (e) { /* ignora e considera navegador */ }
+        return false;
+      }
+
+      return {
+        isStandalone: isStandalone,
+        canInstall: function () { return !!deferredPrompt; },
+        /**
+         * Abre o diálogo nativo de instalação.
+         * @returns {Promise<'accepted'|'dismissed'|'unavailable'>}
+         */
+        promptInstall: function () {
+          if (!deferredPrompt) return Promise.resolve('unavailable');
+          var promptEvent = deferredPrompt;
+          deferredPrompt = null; // o evento só pode ser usado uma vez
+          try {
+            promptEvent.prompt();
+          } catch (e) {
+            return Promise.resolve('unavailable');
+          }
+          return Promise.resolve(promptEvent.userChoice)
+            .then(function (choice) {
+              return choice && choice.outcome === 'accepted' ? 'accepted' : 'dismissed';
+            })
+            .catch(function () { return 'dismissed'; });
+        }
+      };
+    })();
+
+    window.addEventListener('flutter-first-frame', function () {
+      var splash = document.getElementById('splash');
+      if (!splash) return;
+      splash.style.opacity = '0';
+      setTimeout(function () { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 260);
+    });
+  </script>
+</head>
+<body>
+  <div id="splash" aria-hidden="true">
+    <img src="icons/Icon-192.png" alt="">
+    <div class="brand">Guia de <span>Serviços</span></div>
+    <div class="spinner"></div>
+  </div>
+
+  <noscript>
+    <div class="static-fallback">
+      <h1>Guia de Serviços</h1>
+      <p>Encontre eletricistas, encanadores, diaristas, pintores, técnicos de TI e outros
+      profissionais verificados perto de você. Converse pelo chat ou WhatsApp e combine
+      direto com o profissional.</p>
+      <p>Ative o JavaScript no navegador para usar o Guia de Serviços.</p>
+    </div>
+  </noscript>
+
+  <!-- Dados estruturados básicos para buscadores -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Guia de Serviços",
+    "alternateName": "Guia Serviços",
+    "url": "https://guiadeservicos.com.br/",
+    "inLanguage": "pt-BR",
+    "description": "Marketplace de profissionais locais: encontre, compare e converse direto com prestadores de serviços perto de você."
+  }
+  </script>
+
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
